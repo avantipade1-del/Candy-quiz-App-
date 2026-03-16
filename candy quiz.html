@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyChamp: 50 Level Challenge</title>
+    <style>
+        :root { --neon: #00d2ff; --bg: #0f172a; --card: #1e293b; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .app-container { width: 100%; max-width: 450px; background: var(--card); padding: 25px; border-radius: 25px; box-shadow: 0 0 20px rgba(0,210,255,0.2); text-align: center; border: 1px solid rgba(0,210,255,0.3); }
+        h1 { color: var(--neon); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+        .stats-bar { display: flex; justify-content: space-around; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 15px; margin-bottom: 20px; font-weight: bold; }
+        .timer-display { font-size: 3.5rem; font-weight: bold; color: var(--neon); text-shadow: 0 0 10px rgba(0,210,255,0.5); margin: 10px 0; }
+        .quiz-section { background: rgba(0,0,0,0.2); padding: 20px; border-radius: 20px; margin-top: 20px; }
+        input { width: 80%; padding: 12px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: white; font-size: 1.1rem; margin: 15px 0; text-align: center; }
+        input:focus { border-color: var(--neon); outline: none; }
+        .btn { background: var(--neon); color: #000; border: none; padding: 15px 30px; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.3s; width: 100%; }
+        .btn:active { transform: scale(0.98); }
+        #feedback { margin-top: 15px; font-weight: bold; min-height: 20px; }
+        .progress-container { width: 100%; background: #334155; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden; }
+        #progress-bar { height: 100%; background: var(--neon); width: 0%; transition: 0.5s; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>StudyChamp ⚡</h1>
+    <div class="stats-bar">
+        <div>LVL: <span id="lvl">1</span></div>
+        <div>XP: <span id="xp">0</span></div>
+    </div>
+
+    <div class="timer-display" id="timer">25:00</div>
+    <button class="btn" onclick="toggleTimer()" id="timerBtn">Start Study Session</button>
+
+    <div class="quiz-section">
+        <h3 id="q-text">Level 1: Symbol for Water?</h3>
+        <input type="text" id="user-ans" placeholder="Type answer...">
+        <button class="btn" onclick="checkAnswer()">Check Answer 🧠</button>
+        <div id="feedback"></div>
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let xp = 0; let currentLevel = 0; let timerActive = false; let timeLeft = 1500;
+    
+    // THE 50 QUESTIONS (Formatted for easy reading)
+    const quizData = [
+        { q: "Chemical symbol for Water?", a: "H2O" },
+        { q: "The Red Planet?", a: "MARS" },
+        { q: "Powerhouse of the cell?", a: "MITOCHONDRIA" },
+        { q: "Gas plants absorb?", a: "CARBON DIOXIDE" },
+        { q: "Boiling point of water (Celsius)?", a: "100" },
+        { q: "Largest organ in human body?", a: "SKIN" },
+        { q: "Chemical symbol for Gold?", a: "AU" },
+        { q: "Force that pulls things to Earth?", a: "GRAVITY" },
+        { q: "Closest star to Earth?", a: "SUN" },
+        { q: "Process of plants making food?", a: "PHOTOSYNTHESIS" },
+        { q: "Number of bones in adult human?", a: "206" },
+        { q: "Hardest natural substance?", a: "DIAMOND" },
+        { q: "Gas we breathe to survive?", a: "OXYGEN" },
+        { q: "Center of an atom?", a: "NUCLEUS" },
+        { q: "Liquid inside a thermometer?", a: "MERCURY" },
+        { q: "Study of living things?", a: "BIOLOGY" },
+        { q: "Planet famous for its rings?", a: "SATURN" },
+        { q: "First element on Periodic Table?", a: "HYDROGEN" },
+        { q: "Unit of electrical resistance?", a: "OHM" },
+        { q: "Speed of light travels in a...?", a: "VACUUM" },
+        { q: "What is 15 + 35?", a: "50" },
+        { q: "How many legs does a spider have?", a: "8" },
+        { q: "The 'Brain' of the computer?", a: "CPU" },
+        { q: "Symbol for Iron?", a: "FE" },
+        { q: "Hottest planet in Solar System?", a: "VENUS" },
+        { q: "What freezes at 0 degrees Celsius?", a: "WATER" },
+        { q: "Number of colors in a rainbow?", a: "7" },
+        { q: "A person who studies space?", a: "ASTRONOMER" },
+        { q: "The Galaxy we live in?", a: "MILKY WAY" },
+        { q: "Main gas in air (78%)?", a: "NITROGEN" },
+        { q: "Smallest unit of life?", a: "CELL" },
+        { q: "Does sound travel faster in water or air?", a: "WATER" },
+        { q: "Symbol for Silver?", a: "AG" },
+        { q: "Instrument to see stars?", a: "TELESCOPE" },
+        { q: "Is the Sun a star or a planet?", a: "STAR" },
+        { q: "DNA shape is a double...?", a: "HELIX" },
+        { q: "PH of pure water?", a: "7" },
+        { q: "How many teeth in adult human?", a: "32" },
+        { q: "Energy from the Sun is called...?", a: "SOLAR" },
+        { q: "A rock that falls to Earth?", a: "METEORITE" },
+        { q: "Symbol for Sodium?", a: "NA" },
+        { q: "Study of fossils?", a: "PALEONTOLOGY" },
+        { q: "Does the Earth go around the Sun?", a: "YES" },
+        { q: "Acid in human stomach?", a: "HYDROCHLORIC" },
+        { q: "What is 1000 divided by 10?", a: "100" },
+        { q: "Layer that protects from UV rays?", a: "OZONE" },
+        { q: "Substance that speeds up reactions?", a: "CATALYST" },
+        { q: "How many continents on Earth?", a: "7" },
+        { q: "Lightest gas?", a: "HYDROGEN" },
+        { q: "Master Level: Who discovered Gravity?", a: "ISAAC NEWTON" }
+    ];
+
+    function checkAnswer() {
+        const input = document.getElementById('user-ans').value.toUpperCase().trim();
+        const feedback = document.getElementById('feedback');
+        
+        if (input === quizData[currentLevel].a.toUpperCase()) {
+            xp += 20;
+            currentLevel++;
+            feedback.innerHTML = "CORRECT! +20 XP 🚀";
+            feedback.style.color = "#4ade80";
+            updateUI();
+            if(currentLevel >= quizData.length) {
+                alert("CONGRATULATIONS! You completed all 50 levels!");
+                currentLevel = 0;
+            }
+        } else {
+            feedback.innerHTML = "WRONG! Try again ❌";
+            feedback.style.color = "#f87171";
+        }
+        document.getElementById('user-ans').value = "";
+    }
+
+    function updateUI() {
+        document.getElementById('xp').innerText = xp;
+        document.getElementById('lvl').innerText = currentLevel + 1;
+        document.getElementById('q-text').innerText = `Level ${currentLevel + 1}: ${quizData[currentLevel].q}`;
+        document.getElementById('progress-bar').style.width = `${(currentLevel / 50) * 100}%`;
+    }
+
+    // TIMER LOGIC
+    function toggleTimer() {
+        if (timerActive) {
+            timerActive = false;
+            document.getElementById('timerBtn').innerText = "Resume Session";
+        } else {
+            timerActive = true;
+            document.getElementById('timerBtn').innerText = "Pause Session";
+            const countdown = setInterval(() => {
+                if (!timerActive) clearInterval(countdown);
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    xp += 50;
+                    alert("Study Session Over! +50 XP");
+                    timeLeft = 1500;
+                    updateUI();
+                }
+            }, 1000);
+        }
+    }
+</script>
+</body>
+</html>
